@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VDA Cattle Value Chain Model</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; color: #111827; }
+
+  /* Sticky header */
+  .sticky-bar { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 12px 20px; display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .sticky-metric { text-align: center; min-width: 120px; }
+  .sticky-metric .label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
+  .sticky-metric .value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sticky-metric .sub { font-size: 10px; color: #9ca3af; }
+  .sticky-sep { width: 1px; background: #e2e8f0; align-self: stretch; }
+
+  /* Stage bands */
+  .stage { max-width: 900px; margin: 0 auto; padding: 24px 20px; border-bottom: 1px solid #e2e8f0; background: #fff; }
+  .stage:last-of-type { border-bottom: none; }
+  .stage-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .stage-num { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .stage-title { font-size: 16px; font-weight: 700; color: #111827; }
+  .stage-subtitle { font-size: 12px; color: #6b7280; font-weight: 400; }
+  .stage-accent { border-left: 4px solid; padding-left: 16px; }
+  .running-total { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Inputs */
+  .input-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 20px; }
+  .input-grid-narrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 2px; background: #e2e8f0; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #6366f1; cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #6366f1; cursor: pointer; border: none; }
+  .val-input { font-size: 13px; font-weight: 600; color: #111827; font-variant-numeric: tabular-nums; font-family: inherit;
+    border: 1px solid transparent; background: transparent; text-align: right; padding: 1px 4px; border-radius: 4px;
+    width: auto; min-width: 40px; max-width: 80px; outline: none; cursor: text; }
+  .val-input:hover { border-color: #d1d5db; background: #f8fafc; }
+  .val-input:focus { border-color: #6366f1; background: #fff; box-shadow: 0 0 0 2px rgba(99,102,241,0.15); }
+
+  .cuts-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 3px; border-radius: 2px; background: #e2e8f0; outline: none; }
+  .cuts-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #6366f1; cursor: pointer; }
+  .cuts-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #6366f1; cursor: pointer; border: none; }
+  .cut-val-input { font-size: 11px; font-weight: 600; color: #111827; font-variant-numeric: tabular-nums; font-family: inherit;
+    border: 1px solid transparent; background: transparent; text-align: right; padding: 1px 3px; border-radius: 3px;
+    width: 48px; outline: none; cursor: text; }
+  .cut-val-input:hover { border-color: #d1d5db; background: #f8fafc; }
+  .cut-val-input:focus { border-color: #6366f1; background: #fff; box-shadow: 0 0 0 2px rgba(99,102,241,0.15); }
+
+  /* Buttons */
+  .mode-btn { padding: 6px 14px; border-radius: 7px; cursor: pointer; font-size: 12px; font-family: inherit; transition: all 0.15s; font-weight: 500; }
+  .mode-btn.active { border: 2px solid #6366f1; background: #eef2ff; color: #4338ca; }
+  .mode-btn:not(.active) { border: 1px solid #d1d5db; background: #fff; color: #6b7280; }
+  .channel-btn { padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 11px; font-family: inherit; transition: all 0.15s; }
+  .channel-btn.active { border: 2px solid #6366f1; background: #eef2ff; color: #4338ca; font-weight: 600; }
+  .channel-btn:not(.active) { border: 1px solid #d1d5db; background: #fff; color: #6b7280; font-weight: 400; }
+  .scenario-btn { padding: 6px 14px; border-radius: 7px; cursor: pointer; font-size: 12px; font-family: inherit; transition: all 0.15s; }
+  .scenario-btn.active { border: 2px solid #6366f1; background: #eef2ff; color: #4338ca; font-weight: 600; }
+  .scenario-btn:not(.active) { border: 1px solid #d1d5db; background: #fff; color: #374151; font-weight: 400; }
+  .toggle-link { background: none; border: none; cursor: pointer; font-family: inherit; font-size: 12px; color: #6366f1; font-weight: 500; padding: 0; }
+  .toggle-link:hover { color: #4338ca; text-decoration: underline; }
+
+  .stage-header { cursor: pointer; user-select: none; }
+  .stage-header:hover .stage-title { color: #6366f1; }
+  .stage-chevron { font-size: 12px; color: #9ca3af; transition: transform 0.2s; margin-left: 4px; }
+
+  /* Yield visual */
+  .yield-bar { display: flex; border-radius: 8px; overflow: hidden; height: 36px; border: 1px solid #e2e8f0; }
+  .yield-seg { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #fff; transition: width 0.3s; }
+
+  /* Tables */
+  table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  th { text-align: left; padding: 6px 10px; font-weight: 600; color: #4b5563; font-size: 11px; }
+  td { padding: 5px 10px; }
+  .tabnum { font-variant-numeric: tabular-nums; }
+
+  /* Notes */
+  .stage-notes { width: 100%; min-height: 40px; max-height: 120px; margin-top: 12px; padding: 8px 10px; border: 1px dashed #d1d5db; border-radius: 6px; font-family: inherit; font-size: 12px; color: #374151; background: #fafbfc; resize: vertical; outline: none; line-height: 1.5; }
+  .stage-notes:focus { border-color: #6366f1; border-style: solid; background: #fff; box-shadow: 0 0 0 2px rgba(99,102,241,0.1); }
+  .stage-notes::placeholder { color: #9ca3af; font-style: italic; }
+  .export-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .export-btn:hover { border-color: #6366f1; color: #4338ca; background: #eef2ff; }
+
+  /* Result card */
+  .result-card { border-radius: 12px; padding: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="sticky"></div>
+<div id="root"></div>
+<script>
+// ── Data ──
+const CUTS = [
+  { id:"fillet",name:"Fillet / Tenderloin",yieldPct:3,tier:"premium" },
+  { id:"striploin",name:"Striploin / Sirloin",yieldPct:5,tier:"premium" },
+  { id:"ribeye",name:"Ribeye",yieldPct:5,tier:"premium" },
+  { id:"rump",name:"Rump",yieldPct:6,tier:"mid" },
+  { id:"topside",name:"Topside",yieldPct:8,tier:"mid" },
+  { id:"silverside",name:"Silverside",yieldPct:7,tier:"mid" },
+  { id:"chuck",name:"Chuck / Blade",yieldPct:15,tier:"economy" },
+  { id:"brisket",name:"Brisket",yieldPct:6,tier:"economy" },
+  { id:"shin",name:"Shin / Shank",yieldPct:6,tier:"economy" },
+  { id:"stewing",name:"Stewing Beef",yieldPct:12,tier:"economy" },
+  { id:"mince",name:"Mince / Ground",yieldPct:18,tier:"economy" },
+  { id:"trim",name:"Trim / Offcuts",yieldPct:9,tier:"economy" },
+];
+const CHANNELS = {
+  wholesale:{label:"Wholesale",prices:{fillet:1000,striploin:800,ribeye:750,rump:650,topside:550,silverside:500,chuck:420,brisket:400,shin:370,stewing:400,mince:350,trim:250}},
+  mixed:{label:"Mixed Urban",prices:{fillet:1800,striploin:1400,ribeye:1300,rump:1000,topside:850,silverside:800,chuck:600,brisket:550,shin:500,stewing:550,mince:450,trim:300}},
+  premium:{label:"Premium / Greenspoon",prices:{fillet:3500,striploin:2800,ribeye:2600,rump:1800,topside:1400,silverside:1250,chuck:1000,brisket:900,shin:800,stewing:900,mince:750,trim:500}},
+};
+
+const S = {
+  costMode:"ranch", ownFacilities:true, processingDiscount:40,
+  farmGatePrice:350,
+  calfPurchase:35000, monthsOnRanch:18, feedPerMonth:3500, vetPerMonth:800, laborPerMonth:1200, landPerMonth:1500, waterPerMonth:500, supplementsPerMonth:400, overheadPerMonth:600,
+  liveWeight:450, dressingPct:54, boningPct:71,
+  distance:80, transportBase:500, transportPerKm:20,
+  coldChainRate:10, agingDays:7, slaughter:1800, grading:1500, packagingRate:120, butcheryRate:60, byProductRecovery:2000,
+  vdaFeePct:1.5,
+  cutsOpen:true, ranchDetailOpen:true,
+  stageOpen:{1:true,2:true,3:true,4:true,5:true,6:true},
+  notes:{1:'',2:'',3:'',4:'',5:'',6:''},
+};
+const CP = {};
+CUTS.forEach(c => CP[c.id] = CHANNELS.premium.prices[c.id]);
+let activeScenario = "integrated";
+let activeChannel = "premium";
+
+const SCENARIOS = {
+  integrated:{label:"Integrated Ranch",desc:"Own facilities, premium channel",
+    costMode:"ranch",ownFacilities:true,processingDiscount:40,calfPurchase:35000,monthsOnRanch:18,feedPerMonth:3500,vetPerMonth:800,laborPerMonth:1200,landPerMonth:1500,waterPerMonth:500,supplementsPerMonth:400,overheadPerMonth:600,
+    liveWeight:450,dressingPct:54,boningPct:71,distance:80,transportBase:500,transportPerKm:20,coldChainRate:10,agingDays:7,slaughter:1800,grading:1500,packagingRate:120,butcheryRate:60,byProductRecovery:2000,channel:"premium"},
+  semiIntensive:{label:"Semi-Intensive",desc:"Own ranch, external processing",
+    costMode:"ranch",ownFacilities:false,processingDiscount:0,calfPurchase:30000,monthsOnRanch:20,feedPerMonth:2800,vetPerMonth:600,laborPerMonth:1000,landPerMonth:1200,waterPerMonth:400,supplementsPerMonth:350,overheadPerMonth:500,
+    liveWeight:420,dressingPct:53,boningPct:70,distance:150,transportBase:500,transportPerKm:25,coldChainRate:18,agingDays:7,slaughter:1800,grading:1500,packagingRate:120,butcheryRate:60,byProductRecovery:1500,channel:"mixed"},
+  trader:{label:"Trader / Buyer",desc:"Buy at farm gate, external processing",
+    costMode:"buy",ownFacilities:false,processingDiscount:0,farmGatePrice:350,
+    liveWeight:420,dressingPct:53,boningPct:70,distance:200,transportBase:500,transportPerKm:25,coldChainRate:18,agingDays:7,slaughter:1800,grading:1500,packagingRate:120,butcheryRate:60,byProductRecovery:1500,channel:"mixed"},
+};
+
+// ── Actions ──
+function setChannel(k){CUTS.forEach(c=>CP[c.id]=CHANNELS[k].prices[c.id]);activeChannel=k;render();}
+function setScenario(k){const s=SCENARIOS[k];Object.keys(s).forEach(f=>{if(f==='label'||f==='desc'||f==='channel')return;S[f]=s[f];});if(s.channel)setChannel(s.channel);activeScenario=k;render();}
+function u(f,v){S[f]=parseFloat(v);activeScenario=null;render();}
+function handleInput(f,raw,min,max){let v=parseFloat(raw.replace(/[^0-9.\-]/g,''));if(isNaN(v))return;if(min!==undefined&&v<min)v=min;if(max!==undefined&&v>max)v=max;S[f]=v;activeScenario=null;render();}
+function uCut(id,v){CP[id]=parseFloat(v);activeChannel=null;activeScenario=null;render();}
+function handleCutInput(id,raw){let v=parseInt(raw.replace(/[^0-9]/g,''));if(isNaN(v))return;CP[id]=Math.max(0,Math.min(10000,v));activeChannel=null;activeScenario=null;render();}
+function setCostMode(m){S.costMode=m;activeScenario=null;render();}
+function toggleOwn(){S.ownFacilities=!S.ownFacilities;S.processingDiscount=S.ownFacilities?40:0;activeScenario=null;render();}
+function toggleCuts(){S.cutsOpen=!S.cutsOpen;render();}
+function toggleRanchDetail(){S.ranchDetailOpen=!S.ranchDetailOpen;render();}
+function toggleStage(n){S.stageOpen[n]=!S.stageOpen[n];render();}
+function updateNote(n,val){S.notes[n]=val;}  // no re-render needed, just store
+
+function exportCSV(){
+  const c=calc();
+  const esc=s=>{s=String(s);return s.includes(',')||s.includes('"')||s.includes('\n')?'"'+s.replace(/"/g,'""')+'"':s;};
+  const rows=[['Stage','Item','Value','Unit','Notes']];
+  const noteFor=n=>esc(S.notes[n]||'');
+  // Stage 1
+  if(S.costMode==='ranch'){
+    const r=c.ranch;
+    rows.push(['1. The Animal','Cost mode','Ranch production','',noteFor(1)]);
+    r.items.forEach(i=>rows.push(['1. The Animal',i.n,i.v,'KES','']));
+    rows.push(['1. The Animal','Total production cost',c.animalCost,'KES','']);
+  } else {
+    rows.push(['1. The Animal','Cost mode','Farm gate purchase','',noteFor(1)]);
+    rows.push(['1. The Animal','Farm gate price',S.farmGatePrice,'KES/kg','']);
+    rows.push(['1. The Animal','Purchase cost',c.animalCost,'KES','']);
+  }
+  rows.push(['1. The Animal','Live weight at slaughter',S.liveWeight,'kg','']);
+  // Stage 2
+  rows.push(['2. Transport','Distance',S.distance,'km',noteFor(2)]);
+  rows.push(['2. Transport','Base fee',S.transportBase,'KES','']);
+  rows.push(['2. Transport','Rate per km',S.transportPerKm,'KES/km','']);
+  rows.push(['2. Transport','Total transport',c.transport,'KES','']);
+  // Stage 3
+  rows.push(['3. Abattoir','Own facilities',S.ownFacilities?'Yes':'No','',noteFor(3)]);
+  rows.push(['3. Abattoir','Slaughter fee',c.sl,'KES',S.ownFacilities?'After '+S.processingDiscount+'% discount':'']);
+  rows.push(['3. Abattoir','Grading fee',c.gr,'KES','']);
+  rows.push(['3. Abattoir','Dressing %',S.dressingPct,'%','']);
+  rows.push(['3. Abattoir','Carcass weight',c.cW.toFixed(1),'kg','']);
+  // Stage 4
+  rows.push(['4. Processing','Cold chain rate',S.coldChainRate,'KES/kg/day',noteFor(4)]);
+  rows.push(['4. Processing','Aging days',S.agingDays,'days','']);
+  rows.push(['4. Processing','Cold chain total',c.cc.toFixed(0),'KES','']);
+  rows.push(['4. Processing','Packaging rate',S.packagingRate,'KES/kg','']);
+  rows.push(['4. Processing','Packaging total',c.pk.toFixed(0),'KES','']);
+  rows.push(['4. Processing','Butchery rate',S.butcheryRate,'KES/kg','']);
+  rows.push(['4. Processing','Butchery total',c.bu.toFixed(0),'KES','']);
+  rows.push(['4. Processing','Boning yield',S.boningPct,'%','']);
+  rows.push(['4. Processing','Boneless weight',c.bW.toFixed(1),'kg','']);
+  rows.push(['4. Processing','By-product recovery',S.byProductRecovery,'KES','']);
+  // Stage 5
+  rows.push(['5. Marketplace','Channel',activeChannel||'Custom','',noteFor(5)]);
+  rows.push(['5. Marketplace','Blended price',c.bl.toFixed(0),'KES/kg','']);
+  CUTS.forEach(cut=>{const w=c.bW*(cut.yieldPct/100);rows.push(['5. Marketplace',cut.name+' ('+cut.yieldPct+'%)',CP[cut.id],'KES/kg','Revenue: '+(w*CP[cut.id]).toFixed(0)]);});
+  rows.push(['5. Marketplace','Total revenue',c.revenue.toFixed(0),'KES','']);
+  // Stage 6
+  rows.push(['6. Bottom Line','Total cost',c.totalCost.toFixed(0),'KES',noteFor(6)]);
+  rows.push(['6. Bottom Line','Revenue',c.revenue.toFixed(0),'KES','']);
+  rows.push(['6. Bottom Line','Margin',c.margin.toFixed(0),'KES',c.marginPct.toFixed(1)+'% of revenue']);
+  rows.push(['6. Bottom Line','VDA fee ('+S.vdaFeePct+'%)',c.vdaFee.toFixed(0),'KES',c.vdaMarginPct?c.vdaMarginPct.toFixed(0)+'% of margin':'N/A']);
+  rows.push(['6. Bottom Line','Margin after VDA',c.marginAfterFee.toFixed(0),'KES','']);
+
+  const csv=rows.map(r=>r.map(v=>esc(v)).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const d=new Date();a.download='VDA_Value_Chain_'+d.toISOString().slice(0,10)+'.csv';
+  a.click();URL.revokeObjectURL(a.href);
+}
+
+// ── URL params ──
+const SHARE_FIELDS=['costMode','ownFacilities','processingDiscount','farmGatePrice','calfPurchase','monthsOnRanch','feedPerMonth','vetPerMonth','laborPerMonth','landPerMonth','waterPerMonth','supplementsPerMonth','overheadPerMonth','liveWeight','dressingPct','boningPct','distance','transportBase','transportPerKm','coldChainRate','agingDays','slaughter','grading','packagingRate','butcheryRate','byProductRecovery','vdaFeePct'];
+
+function stateToParams(){
+  const p=new URLSearchParams();
+  SHARE_FIELDS.forEach(f=>{p.set(f,S[f]);});
+  CUTS.forEach(c=>p.set('cp_'+c.id,CP[c.id]));
+  for(let i=1;i<=6;i++){if(S.notes[i])p.set('n'+i,S.notes[i]);}
+  return p.toString();
+}
+
+function loadFromParams(){
+  const p=new URLSearchParams(window.location.search);
+  if(p.size===0)return false;
+  SHARE_FIELDS.forEach(f=>{
+    if(!p.has(f))return;
+    const raw=p.get(f);
+    if(f==='costMode'){S[f]=raw;}
+    else if(f==='ownFacilities'){S[f]=raw==='true';}
+    else{const v=parseFloat(raw);if(!isNaN(v))S[f]=v;}
+  });
+  CUTS.forEach(c=>{if(p.has('cp_'+c.id)){const v=parseInt(p.get('cp_'+c.id));if(!isNaN(v))CP[c.id]=v;}});
+  for(let i=1;i<=6;i++){if(p.has('n'+i))S.notes[i]=p.get('n'+i);}
+  activeScenario=null;activeChannel=null;
+  return true;
+}
+
+function copyShareLink(){
+  const url=window.location.origin+window.location.pathname+'?'+stateToParams();
+  navigator.clipboard.writeText(url).then(()=>{
+    const btn=document.getElementById('share-btn');
+    const orig=btn.innerHTML;
+    btn.innerHTML='&#x2713; Copied!';btn.style.color='#059669';btn.style.borderColor='#059669';
+    setTimeout(()=>{btn.innerHTML=orig;btn.style.color='';btn.style.borderColor='';},2000);
+  });
+}
+
+loadFromParams();
+
+// ── Calc ──
+function getBlended(){let b=0;CUTS.forEach(c=>{b+=(c.yieldPct/100)*CP[c.id]});return b;}
+function calcRanch(){
+  const mo=S.feedPerMonth+S.vetPerMonth+S.laborPerMonth+S.landPerMonth+S.waterPerMonth+S.supplementsPerMonth+S.overheadPerMonth;
+  const t=S.calfPurchase+(mo*S.monthsOnRanch);
+  return {monthly:mo,total:t,perKg:S.liveWeight>0?t/S.liveWeight:0,
+    items:[{n:"Calf purchase",v:S.calfPurchase},{n:"Feed & fodder",v:S.feedPerMonth*S.monthsOnRanch},{n:"Veterinary",v:S.vetPerMonth*S.monthsOnRanch},{n:"Labor",v:S.laborPerMonth*S.monthsOnRanch},{n:"Land & grazing",v:S.landPerMonth*S.monthsOnRanch},{n:"Water",v:S.waterPerMonth*S.monthsOnRanch},{n:"Supplements",v:S.supplementsPerMonth*S.monthsOnRanch},{n:"Overhead",v:S.overheadPerMonth*S.monthsOnRanch}]};
+}
+function calc(){
+  const bl=getBlended(), ranch=calcRanch();
+  const animalCost=S.costMode==="ranch"?ranch.total:(S.liveWeight*S.farmGatePrice);
+  const cW=S.liveWeight*(S.dressingPct/100), bW=cW*(S.boningPct/100);
+  const disc=S.ownFacilities?(1-S.processingDiscount/100):1;
+  const transport=S.transportBase+S.distance*S.transportPerKm;
+  const sl=S.slaughter*disc, gr=S.grading*disc, cc=S.coldChainRate*cW*S.agingDays*disc, pk=S.packagingRate*bW*disc, bu=S.butcheryRate*bW*disc;
+  const totalProc=transport+sl+gr+cc+pk+bu;
+  const totalCost=animalCost+totalProc-S.byProductRecovery;
+  const revenue=bW*bl, margin=revenue-totalCost;
+  const marginPct=revenue>0?(margin/revenue)*100:0;
+  const vdaFee=revenue*(S.vdaFeePct/100);
+  const vdaMarginPct=margin>0?(vdaFee/margin)*100:null;
+  return {animalCost,animalCostPerKg:S.liveWeight>0?animalCost/S.liveWeight:0,cW,bW,transport,sl,gr,cc,pk,bu,totalProc,totalCost,revenue,margin,marginPct,byProd:S.byProductRecovery,vdaFee,vdaMarginPct,marginAfterFee:margin-vdaFee,bl,ranch};
+}
+
+// ── Format ──
+function fK(v){if(Math.abs(v)>=1e6)return(v/1e6).toFixed(1)+"M";if(Math.abs(v)>=1e3)return(v/1e3).toFixed(0)+"K";return v.toFixed(0);}
+function fN(v){return Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:0});}
+
+// ── Slider ──
+function sl(label,field,min,max,step,unit,note){
+  const val=S[field], display=(val%1!==0)?val.toFixed(1):val, iw=String(display).length*8+16;
+  return `<div style="margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+      <span style="font-size:12px;color:#6b7280;font-weight:500">${label}</span>
+      <span style="display:flex;align-items:baseline;gap:2px">
+        <input class="val-input" type="text" value="${display}" style="width:${iw}px" onfocus="this.select()" onkeydown="if(event.key==='Enter')this.blur()" onblur="handleInput('${field}',this.value,${min},${max})">
+        <span style="font-size:11px;color:#9ca3af">${unit}</span>
+      </span>
+    </div>
+    <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" oninput="u('${field}',this.value)">
+    ${note?`<div style="font-size:10px;color:#9ca3af;margin-top:1px">${note}</div>`:''}
+  </div>`;
+}
+
+// ── Notes helper ──
+function noteBox(n,placeholder){
+  return `<textarea class="stage-notes" placeholder="${placeholder||'Add notes\u2026 e.g. source, partner input, assumptions'}" oninput="updateNote(${n},this.value)">${S.notes[n]||''}</textarea>`;
+}
+
+// ── Stage header helper ──
+function stageHead(num, color, title, subtitle, rightHTML) {
+  const open = S.stageOpen[num];
+  const chevron = open ? '\u25BC' : '\u25B6';
+  return `<div class="stage-header" onclick="toggleStage(${num})">
+    <div class="stage-num" style="background:${color}">${num}</div>
+    <div>
+      <div class="stage-title">${title} <span class="stage-chevron" style="transform:rotate(${open?'0':'-90'}deg)">${chevron}</span></div>
+      <div class="stage-subtitle">${subtitle}</div>
+    </div>
+    ${rightHTML?`<div style="margin-left:auto">${rightHTML}</div>`:''}
+  </div>`;
+}
+
+// ── Render ──
+function render(){
+  const c=calc();
+  const mColor=c.margin>10000?"#16a34a":c.margin>0?"#d97706":"#dc2626";
+  const mBg=c.margin>10000?"#f0fdf4":c.margin>0?"#fffbeb":"#fef2f2";
+
+  // Sticky bar
+  document.getElementById('sticky').innerHTML=`
+    <div class="sticky-bar">
+      <div class="sticky-metric">
+        <div class="label">${S.costMode==='ranch'?'Production':'Purchase'}</div>
+        <div class="value tabnum" style="color:#374151">KES ${fK(c.animalCost)}</div>
+      </div>
+      <div class="sticky-sep"></div>
+      <div class="sticky-metric">
+        <div class="label">Processing</div>
+        <div class="value tabnum" style="color:#374151">KES ${fK(c.totalProc)}</div>
+      </div>
+      <div class="sticky-sep"></div>
+      <div class="sticky-metric">
+        <div class="label">Revenue</div>
+        <div class="value tabnum" style="color:#6366f1">KES ${fK(c.revenue)}</div>
+      </div>
+      <div class="sticky-sep"></div>
+      <div class="sticky-metric">
+        <div class="label">Margin</div>
+        <div class="value tabnum" style="color:${mColor}">${c.margin<0?"\u2212":""}KES ${fK(Math.abs(c.margin))}</div>
+        <div class="sub">${c.marginPct.toFixed(1)}% of revenue</div>
+      </div>
+    </div>`;
+
+  // Running cost accumulator
+  let running = c.animalCost;
+
+  let html = `
+  <!-- Title + Scenarios -->
+  <div style="max-width:900px;margin:0 auto;padding:20px 20px 12px">
+    <h1 style="font-size:20px;font-weight:700;margin-bottom:6px">Cattle Value Chain Model</h1>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <p style="font-size:13px;color:#6b7280;margin:0">Follow the cow from ranch to retail. Costs accumulate at each stage.</p>
+      <div style="display:flex;gap:8px">
+        <button id="share-btn" class="export-btn" onclick="copyShareLink()">&#x1F517; Copy Link</button>
+        <button class="export-btn" onclick="exportCSV()">&#x2B07; Download CSV</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${Object.entries(SCENARIOS).map(([k,s])=>`<button class="scenario-btn ${activeScenario===k?'active':''}" onclick="setScenario('${k}')"><span style="font-weight:600">${s.label}</span> <span style="font-size:10px;color:#9ca3af;margin-left:4px">${s.desc}</span></button>`).join('')}
+    </div>
+  </div>
+
+  <!-- STAGE 1: The Animal -->
+  <div class="stage">
+    ${stageHead(1, '#059669', 'The Animal', 'Where the cow comes from and what it costs', `<span class="running-total" style="background:#ecfdf5;color:#059669">Running cost: KES ${fN(c.animalCost)}</span>`)}
+
+    ${S.stageOpen[1] ? `<div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="mode-btn ${S.costMode==='ranch'?'active':''}" onclick="setCostMode('ranch')">Ranch Production</button>
+      <button class="mode-btn ${S.costMode==='buy'?'active':''}" onclick="setCostMode('buy')">Buy at Farm Gate</button>
+    </div>
+
+    ${S.costMode==='ranch'?`
+      <div class="input-grid">
+        ${sl("Calf purchase","calfPurchase",10000,80000,1000,"KES","")}
+        ${sl("Months on ranch","monthsOnRanch",6,36,1,"mo","")}
+        ${sl("Feed & fodder / mo","feedPerMonth",500,10000,100,"KES","")}
+        ${sl("Veterinary / mo","vetPerMonth",100,3000,50,"KES","")}
+        ${sl("Labor / mo (per head)","laborPerMonth",200,4000,50,"KES","")}
+        ${sl("Land & grazing / mo","landPerMonth",200,5000,100,"KES","")}
+        ${sl("Water / mo","waterPerMonth",100,2000,50,"KES","")}
+        ${sl("Supplements / mo","supplementsPerMonth",100,1500,50,"KES","")}
+        ${sl("Overhead / mo","overheadPerMonth",100,2000,50,"KES","")}
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#6b7280;align-items:center">
+        <span>Total production: <strong class="tabnum" style="color:#059669">${fN(c.animalCost)} KES</strong></span>
+        <span>= ${c.animalCostPerKg.toFixed(0)} KES/kg live</span>
+        <span style="color:#9ca3af">|</span>
+        <span>Monthly running: ${fN(c.ranch.monthly)} KES/mo</span>
+        <button class="toggle-link" onclick="toggleRanchDetail()">${S.ranchDetailOpen?'Hide':'Show'} breakdown</button>
+      </div>
+      ${S.ranchDetailOpen?`<div style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px">
+        ${c.ranch.items.map(i=>`<div style="background:#ecfdf5;border-radius:6px;padding:6px 8px;text-align:center">
+          <div style="font-size:10px;color:#6b7280">${i.n}</div>
+          <div class="tabnum" style="font-size:13px;font-weight:600;color:#065f46">${fK(i.v)}</div>
+          <div style="font-size:9px;color:#9ca3af">${(i.v/c.ranch.total*100).toFixed(0)}%</div>
+        </div>`).join('')}
+      </div>`:''}
+    `:`
+      <div class="input-grid" style="max-width:500px">
+        ${sl("Farm gate price","farmGatePrice",100,700,10,"KES/kg","")}
+      </div>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px">
+        Purchase: <strong class="tabnum">${fN(c.animalCost)} KES</strong> (${S.liveWeight} kg \u00d7 ${S.farmGatePrice} KES/kg)
+      </div>
+    `}
+
+    <div style="margin-top:16px;border-top:1px solid #f1f5f9;padding-top:12px">
+      <div class="input-grid" style="max-width:500px">
+        ${sl("Live weight at slaughter","liveWeight",200,800,10,"kg","")}
+      </div>
+    </div>
+    ${noteBox(1,'Notes on animal source, breed, cost assumptions\u2026')}
+  ` : ''}
+  </div>
+
+  <!-- STAGE 2: Transport -->
+  <div class="stage">
+    ${stageHead(2, '#f59e0b', 'Transport to Abattoir', 'Moving the live animal from ranch/farm to slaughter', `<span class="running-total" style="background:#fffbeb;color:#d97706">+KES ${fN(c.transport)} → ${fN(running+=c.transport)}</span>`)}
+    ${S.stageOpen[2] ? `
+    <div class="input-grid">
+      ${sl("Distance","distance",10,800,10,"km","")}
+      ${sl("Base fee","transportBase",0,2000,50,"KES","Loading/unloading")}
+      ${sl("Rate per km","transportPerKm",5,60,1,"KES/km","")}
+    </div>
+    <div style="font-size:12px;color:#6b7280;margin-top:4px">
+      Total transport: <strong class="tabnum">${fN(c.transport)} KES</strong> (${S.transportBase} + ${S.distance} km \u00d7 ${S.transportPerKm} KES/km)
+    </div>
+    ${noteBox(2,'Notes on transport route, hauler, conditions\u2026')}
+    ` : ''}
+  </div>
+
+  <!-- STAGE 3: Abattoir -->
+  <div class="stage">
+    ${stageHead(3, '#ef4444', 'Abattoir', 'Slaughter & grading \u2014 live animal becomes a carcass', `<span class="running-total" style="background:#fef2f2;color:#dc2626">+KES ${fN(c.sl+c.gr)} → ${fN(running+=c.sl+c.gr)}</span>`)}
+    ${S.stageOpen[3] ? `
+    ${S.ownFacilities?`<div style="font-size:11px;color:#059669;background:#ecfdf5;padding:6px 10px;border-radius:6px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-weight:600">\u2713 Own facilities</span>
+      <span>\u2014 ${S.processingDiscount}% cost discount applied</span>
+      <button class="toggle-link" style="color:#059669" onclick="toggleOwn()">Switch to external</button>
+    </div>`:`<div style="font-size:11px;color:#6b7280;margin-bottom:12px;display:flex;align-items:center;gap:8px">
+      <span>Using external abattoir</span>
+      <button class="toggle-link" onclick="toggleOwn()">Switch to own facilities</button>
+    </div>`}
+
+    <div class="input-grid">
+      ${sl("Slaughter fee","slaughter",150,5000,50,"KES",S.ownFacilities?"Market rate (discount applied)":"")}
+      ${sl("Grading fee","grading",0,5000,50,"KES","")}
+      ${sl("Dressing %","dressingPct",42,62,0.5,"%","Live \u2192 carcass yield")}
+      ${S.ownFacilities?sl("Own-facility discount","processingDiscount",0,80,5,"%","Applied to all processing"):''}
+    </div>
+
+    <div style="margin-top:12px">
+      <div style="font-size:11px;color:#6b7280;margin-bottom:6px;font-weight:500">YIELD: Live \u2192 Carcass</div>
+      <div class="yield-bar">
+        <div class="yield-seg" style="width:${S.dressingPct}%;background:#6366f1">${c.cW.toFixed(0)} kg carcass (${S.dressingPct}%)</div>
+        <div class="yield-seg" style="width:${100-S.dressingPct}%;background:#cbd5e1;color:#64748b">${(S.liveWeight-c.cW).toFixed(0)} kg waste</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#9ca3af;margin-top:4px">
+        <span>${S.liveWeight} kg live</span>
+        <span>${c.cW.toFixed(0)} kg carcass</span>
+      </div>
+    </div>
+    ${noteBox(3,'Notes on abattoir, slaughter fees, grading\u2026')}
+    ` : ''}
+  </div>
+
+  <!-- STAGE 4: Processing -->
+  <div class="stage">
+    ${stageHead(4, '#8b5cf6', 'Processing', 'Cold chain, aging, butchery, packaging \u2014 carcass becomes boneless cuts', `<span class="running-total" style="background:#ede9fe;color:#7c3aed">+KES ${fN(c.cc+c.pk+c.bu)} → ${fN(running+=c.cc+c.pk+c.bu)}</span>`)}
+    ${S.stageOpen[4] ? `
+    <div class="input-grid">
+      ${sl("Cold chain rate","coldChainRate",2,40,1,"KES/kg/day","")}
+      ${sl("Aging days","agingDays",0,30,1,"days","")}
+      ${sl("Packaging rate","packagingRate",20,250,5,"KES/kg","")}
+      ${sl("Butchery labor","butcheryRate",20,150,5,"KES/kg","")}
+      ${sl("Boning yield %","boningPct",58,80,0.5,"%","Carcass \u2192 boneless")}
+      ${sl("By-product recovery","byProductRecovery",0,8000,100,"KES","Hide, offal, blood")}
+    </div>
+
+    <div style="margin-top:12px">
+      <div style="font-size:11px;color:#6b7280;margin-bottom:6px;font-weight:500">YIELD: Carcass \u2192 Boneless</div>
+      <div class="yield-bar">
+        <div class="yield-seg" style="width:${S.boningPct}%;background:#8b5cf6">${c.bW.toFixed(0)} kg boneless (${S.boningPct}%)</div>
+        <div class="yield-seg" style="width:${100-S.boningPct}%;background:#cbd5e1;color:#64748b">${(c.cW-c.bW).toFixed(0)} kg bone/trim</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#9ca3af;margin-top:4px">
+        <span>${c.cW.toFixed(0)} kg carcass</span>
+        <span>${c.bW.toFixed(0)} kg boneless (${(S.dressingPct*S.boningPct/100).toFixed(0)}% of live)</span>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;font-size:12px;color:#6b7280;display:flex;gap:12px;flex-wrap:wrap">
+      <span>Cold chain: <strong class="tabnum">${fN(c.cc)}</strong></span>
+      <span>Packaging: <strong class="tabnum">${fN(c.pk)}</strong></span>
+      <span>Butchery: <strong class="tabnum">${fN(c.bu)}</strong></span>
+      <span style="color:#16a34a">By-product: <strong class="tabnum">\u2212${fN(c.byProd)}</strong></span>
+    </div>
+    ${noteBox(4,'Notes on cold chain, aging, packaging, butchery\u2026')}
+    ` : ''}
+  </div>
+
+  <!-- STAGE 5: Marketplace -->
+  <div class="stage">
+    ${stageHead(5, '#6366f1', 'Marketplace & Revenue', `${c.bW.toFixed(0)} kg of boneless cuts sold across channels`, `<span class="running-total" style="background:#eef2ff;color:#6366f1">Revenue: KES ${fN(c.revenue)}</span>`)}
+    ${S.stageOpen[5] ? `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+      <span style="font-size:11px;color:#9ca3af">Channel:</span>
+      ${Object.entries(CHANNELS).map(([k,ch])=>`<button class="channel-btn ${activeChannel===k?'active':''}" onclick="setChannel('${k}')">${ch.label}</button>`).join('')}
+      <span style="margin-left:auto;font-size:14px;font-weight:700;color:#6366f1" class="tabnum">Blended: ${c.bl.toFixed(0)} KES/kg</span>
+    </div>
+
+    <button class="toggle-link" onclick="toggleCuts()" style="margin-bottom:10px">${S.cutsOpen?'\u25BC Hide':'\u25B6 Show'} individual cuts</button>
+
+    ${S.cutsOpen?`<table>
+      <thead><tr style="background:#fafbfc">
+        <th>Cut</th><th style="text-align:center;font-size:10px">Yield</th><th>Price (KES/kg)</th><th style="text-align:right;font-size:10px">Weight</th><th style="text-align:right;font-size:10px">Revenue</th>
+      </tr></thead>
+      <tbody>
+        ${(()=>{let rows='',ct='';const tc={premium:"#a78bfa",mid:"#60a5fa",economy:"#94a3b8"},tl={premium:"Premium",mid:"Mid-range",economy:"Economy"};
+          CUTS.forEach(cut=>{if(cut.tier!==ct){ct=cut.tier;rows+=`<tr><td colspan="5" style="padding:6px 10px 3px;font-size:10px;font-weight:600;color:${tc[ct]};text-transform:uppercase;letter-spacing:0.05em">${tl[ct]}</td></tr>`;}
+          const w=c.bW*(cut.yieldPct/100),r=w*CP[cut.id];
+          rows+=`<tr style="border-top:1px solid #f8fafc">
+            <td style="font-size:12px;color:#374151">${cut.name}</td>
+            <td class="tabnum" style="text-align:center;color:#9ca3af;font-size:11px">${cut.yieldPct}%</td>
+            <td style="min-width:160px"><div style="display:flex;align-items:center;gap:6px">
+              <input class="cuts-slider" type="range" min="150" max="5000" step="10" value="${CP[cut.id]}" oninput="uCut('${cut.id}',this.value)" style="flex:1">
+              <input class="cut-val-input" type="text" value="${CP[cut.id]}" onfocus="this.select()" onkeydown="if(event.key==='Enter')this.blur()" onblur="handleCutInput('${cut.id}',this.value)">
+            </div></td>
+            <td class="tabnum" style="text-align:right;color:#6b7280;font-size:11px">${w.toFixed(1)}</td>
+            <td class="tabnum" style="text-align:right;font-weight:500;font-size:11px">${fN(r)}</td>
+          </tr>`;});return rows;})()}
+        <tr style="border-top:2px solid #d1d5db;background:#f8fafc">
+          <td colspan="2" style="font-weight:700;padding:8px 10px">Blended</td>
+          <td style="padding:8px 10px"><span class="tabnum" style="font-weight:700;color:#6366f1">${c.bl.toFixed(0)} KES/kg</span></td>
+          <td class="tabnum" style="text-align:right;font-weight:600;padding:8px 10px">${c.bW.toFixed(0)} kg</td>
+          <td class="tabnum" style="text-align:right;font-weight:700;padding:8px 10px">${fN(c.revenue)}</td>
+        </tr>
+      </tbody>
+    </table>`:''}
+    ${noteBox(5,'Notes on channel, pricing sources, buyer agreements\u2026')}
+    ` : ''}
+  </div>
+
+  <!-- STAGE 6: The Bottom Line -->
+  <div class="stage" style="background:#fafbfc">
+    ${stageHead(6, mColor, 'The Bottom Line', "What's left after all costs", '')}
+    ${S.stageOpen[6] ? `
+    <!-- Big result -->
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+      <div class="result-card" style="background:${mBg};border:2px solid ${mColor}22;flex:1;min-width:200px">
+        <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px">Margin per head</div>
+        <div class="tabnum" style="font-size:36px;font-weight:800;color:${mColor}">${c.margin<0?"\u2212":""}KES ${fK(Math.abs(c.margin))}</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:4px">${c.marginPct.toFixed(1)}% of revenue</div>
+      </div>
+      <div class="result-card" style="background:#fff;border:1px solid #e2e8f0;flex:1;min-width:200px">
+        <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px">Cost vs Revenue</div>
+        <div style="display:flex;justify-content:center;gap:24px;align-items:baseline">
+          <div><div class="tabnum" style="font-size:22px;font-weight:700;color:#64748b">KES ${fK(c.totalCost)}</div><div style="font-size:10px;color:#9ca3af">total cost</div></div>
+          <div style="font-size:18px;color:#d1d5db">vs</div>
+          <div><div class="tabnum" style="font-size:22px;font-weight:700;color:#6366f1">KES ${fK(c.revenue)}</div><div style="font-size:10px;color:#9ca3af">revenue</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VDA Fee -->
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:16px">
+      <div style="font-size:11px;font-weight:600;color:#4b5563;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px">VDA Platform Fee</div>
+      <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1 1 180px;min-width:160px">
+          ${sl("Fee as % of GMV","vdaFeePct",0,12,0.1,"%","")}
+        </div>
+        <div style="flex:1 1 280px;font-size:13px;line-height:1.7">
+          <div><span style="color:#6b7280">Fee per head:</span> <span class="tabnum" style="font-weight:700">KES ${fN(c.vdaFee)}</span></div>
+          ${c.margin>0?`
+            <div><span style="color:#6b7280">That's </span><span class="tabnum" style="font-weight:700;color:${c.vdaMarginPct>50?'#dc2626':c.vdaMarginPct>25?'#d97706':'#16a34a'}">${c.vdaMarginPct.toFixed(0)}% of the margin</span></div>
+            <div><span style="color:#6b7280">After fee:</span> <span class="tabnum" style="font-weight:700;color:${c.marginAfterFee>0?'#16a34a':'#dc2626'}">${c.marginAfterFee<0?'\u2212':''}KES ${fK(Math.abs(c.marginAfterFee))}</span></div>
+          `:`<div style="color:#dc2626;font-weight:600;font-size:12px">Chain is at a loss before any platform fees</div>`}
+        </div>
+      </div>
+    </div>
+
+    <!-- Full cost summary -->
+    <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff">
+      <table>
+        <thead><tr style="background:#f8fafc"><th>Stage</th><th style="text-align:right">KES</th><th style="text-align:right">%</th></tr></thead>
+        <tbody>
+          ${[
+            {n:S.costMode==='ranch'?'1. Production cost':'1. Animal purchase',v:c.animalCost,b:true},
+            {n:'2. Transport',v:c.transport},
+            {n:'3. Slaughter'+(S.ownFacilities?' (own)':''),v:c.sl},
+            {n:'3. Grading'+(S.ownFacilities?' (own)':''),v:c.gr},
+            {n:'4. Cold chain ('+S.agingDays+'d)'+(S.ownFacilities?' (own)':''),v:c.cc},
+            {n:'4. Packaging'+(S.ownFacilities?' (own)':''),v:c.pk},
+            {n:'4. Butchery'+(S.ownFacilities?' (own)':''),v:c.bu},
+            {n:'4. By-product recovery',v:-c.byProd},
+          ].map(r=>`<tr style="border-top:1px solid #f1f5f9">
+            <td style="color:#374151;font-weight:${r.b?600:400}">${r.n}</td>
+            <td class="tabnum" style="text-align:right;color:${r.v<0?'#16a34a':'#374151'};font-weight:${r.b?600:400}">${r.v<0?'\u2212':''}${fN(r.v)}</td>
+            <td class="tabnum" style="text-align:right;color:#9ca3af">${(c.totalCost+c.byProd)>0?((Math.abs(r.v)/(c.totalCost+c.byProd))*100).toFixed(1):'0.0'}%</td>
+          </tr>`).join('')}
+          <tr style="border-top:2px solid #d1d5db;background:#f8fafc">
+            <td style="padding:8px 10px;font-weight:700">Total cost</td>
+            <td class="tabnum" style="text-align:right;padding:8px 10px;font-weight:700">${fN(c.totalCost)}</td>
+            <td style="text-align:right;padding:8px 10px;font-weight:700">100%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:16px;padding:10px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:11px;color:#92400e;line-height:1.5">
+      <strong>Data confidence:</strong> Ranch production costs are estimates. Processing costs from VDA models show discrepancies (cold chain: 3.6\u00d7 range). All values are editable \u2014 click any number to type directly.
+    </div>
+    ${noteBox(6,'Overall notes, key takeaways, action items\u2026')}
+    ` : ''}
+  </div>`;
+
+  document.getElementById('root').innerHTML = html;
+}
+render();
+</script>
+</body>
+</html>
